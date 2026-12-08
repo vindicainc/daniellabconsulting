@@ -1,3 +1,3 @@
 [build]
   publish = "."
-  command = "echo \"const CONFIG = { SUPABASE_URL: '$SUPABASE_URL', SUPABASE_KEY: '$SUPABASE_KEY', ADMIN_PIN: '$ADMIN_PIN', GEMINI_KEY: '$GEMINI_KEY' };\" > config.js"
+  command = "echo \"const CONFIG = { SUPABASE_URL: '$SUPABASE_URL', SUPABASE_KEY: '$SUPABASE_KEY' };\" > config.js"
