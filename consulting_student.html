@@ -349,7 +349,6 @@ function getConfig() {
   return {
     url: (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_URL) || localStorage.getItem('dl_sb_url') || '',
     key: (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_KEY) || localStorage.getItem('dl_sb_key') || '',
-    gemini: (typeof CONFIG !== 'undefined' && CONFIG.GEMINI_KEY) || '',
   };
 }
 
@@ -857,11 +856,6 @@ async function reloadCollection(kind) {
 }
 
 async function runAi(type) {
-  const cfg = getConfig();
-  if (!cfg.gemini) {
-    document.getElementById('ai-state').textContent = 'Gemini key is not configured.';
-    return;
-  }
   const output = document.getElementById('ai-output');
   const state = document.getElementById('ai-state');
   state.textContent = 'Generating…';
@@ -882,14 +876,15 @@ async function runAi(type) {
   lastAiTitle = type === 'activities' ? 'AI Suggested EC Activities' : type === 'kakao' ? 'AI Parent KakaoTalk Draft' : 'AI Student Profile Summary';
 
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(cfg.gemini)}`, {
+    // The model key stays on the server; this call proves who is asking with the admin's session.
+    const res = await fetch('/.netlify/functions/consulting-ai', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: [{ parts: [{ text: prompts[type] }] }] }),
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${await getToken()}` },
+      body: JSON.stringify({ prompt: prompts[type] }),
     });
-    if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || res.status);
-    const json = await res.json();
-    output.value = json.candidates?.[0]?.content?.parts?.map(p => p.text).join('\n') || 'No response returned.';
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(json.error || res.status);
+    output.value = json.text || 'No response returned.';
     state.textContent = 'Generated.';
   } catch (e) {
     output.value = '';
